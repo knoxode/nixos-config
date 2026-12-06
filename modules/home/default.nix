@@ -1,4 +1,6 @@
-{...}: {
+{pkgs, ...}: {
+  home.packages = [pkgs.cf];
+
   imports = [
     ./displayHotplugMonitor
     ./hyprland
