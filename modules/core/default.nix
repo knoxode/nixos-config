@@ -8,6 +8,7 @@
     ./gamemode.nix
     ./gpu_symlink.nix
     ./hardware
+    ./homelab.nix
     ./i2c.nix
     ./nautilus-related.nix
     ./network.nix
