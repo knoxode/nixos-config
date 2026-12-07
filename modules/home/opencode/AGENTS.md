@@ -28,6 +28,10 @@ Subagents start with fresh context. Give them a complete, self-contained brief
 conversation. Do not delegate just to parallelise trivial steps; the setup
 overhead is not worth it.
 
+Keep at most two subagents running at once, and only for genuinely independent
+work. Every subagent carries its own system prompt and tool schema, so a small
+task done inline is usually cheaper than a hand-off.
+
 ## Approval and production
 
 Follow the repository `AGENTS.md`. Never merge to a production branch or deploy
