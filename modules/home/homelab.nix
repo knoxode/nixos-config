@@ -54,6 +54,9 @@ lib.mkIf (config.home.username == "shaiikura") {
     ".config/homelab/env".source = config.lib.file.mkOutOfStoreSymlink "/run/secrets/homelab/env/${host}";
   };
 
+  # `hl` is symlinked here by the setup docs; keep it on PATH.
+  home.sessionPath = ["${config.home.homeDirectory}/.local/bin"];
+
   # Read secrets per call instead of exporting them into every shell.
   home.packages = [
     (pkgs.writeShellScriptBin "cf-token" ''
