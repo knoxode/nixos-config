@@ -59,11 +59,15 @@ for h in reuby node nomad; do
 done
 ```
 
-Append the three lines to `/root/.ssh/authorized_keys` on each host:
+Append the three lines to `/root/.ssh/authorized_keys` on each host. The loop is
+idempotent per line:
 
 ```sh
 install -d -m700 /root/.ssh
-grep -qF 'alexos-homelab-' /root/.ssh/authorized_keys || cat >> /root/.ssh/authorized_keys <<'EOF'
+touch /root/.ssh/authorized_keys
+while IFS= read -r key; do
+  grep -qxF "$key" /root/.ssh/authorized_keys || echo "$key" >> /root/.ssh/authorized_keys
+done <<'EOF'
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICDsB/qGxHyZ6sbN5fa5mko7/wSHxxvbDw2ZGsG1BMcf alexos-homelab-reuby
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBYP8GMAeLgD5eWRfMoqaUFp5XexyRUEahIf383qbOJU alexos-homelab-node
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOz65p0qII2eLWmpor3jgcJ2Bdj0WSPlaRzSBqr892ej alexos-homelab-nomad
@@ -71,8 +75,9 @@ EOF
 chmod 600 /root/.ssh/authorized_keys
 ```
 
-The `grep -qF 'alexos-homelab-'` guard is coarse; check the file before running
-if you have other `alexos-homelab-*` keys.
+These are unrestricted keys: they grant a root shell. That is the phase-0
+trade-off; the SSH CA in the unified-access plan is the way to make them
+short-lived and principal-bound.
 
 ## Verify
 
