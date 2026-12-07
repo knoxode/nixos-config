@@ -42,6 +42,20 @@ Keep at most two subagents running at once, and only for genuinely independent
 work. Every subagent carries its own system prompt and tool schema, so a small
 task done inline is usually cheaper than a hand-off.
 
+## Change size and branches
+
+Optimise for one CI run per coherent change, not one pull request per tiny fix.
+
+- Group related fixes that touch the same screen, feature or subsystem into one
+  branch and one pull request. Add commits to the open branch instead of
+  opening another PR.
+- Split only when the changes are independently revertible, need different
+  reviewers or visual review, or must land in a strict order.
+- Keep one branch per change set. Delete the head branch once it merges; close
+  the PR and delete the branch if the work is abandoned.
+- Arm auto-merge where the repository supports it, but never auto-merge a
+  `needs-approval` or `needs-visual-review` item.
+
 ## Approval and production
 
 Follow the repository `AGENTS.md`. Never merge to a production branch or deploy
