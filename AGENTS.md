@@ -3,6 +3,18 @@
 ## Purpose
 Maintain and simplify this multi-host NixOS flake. Prioritize correctness, readability, declarative configuration, maintainability. Prefer removing config over adding abstractions.
 
+## Task tracking
+Work is tracked in the **nixos-config** project:
+<https://github.com/users/knoxode/projects/5>.
+
+- Read the board before starting an open-ended task; pick `agent-ready` Todo
+  items (or what you were asked to do), set them to In Progress, and move them
+  to Done when the change lands.
+- File follow-up work as an issue, not as a chat-only TODO or a code comment.
+- Use the `needs-approval` label when a change needs the working developer's
+  sign-off before it is applied to hosts.
+- The cross-repo board is <https://github.com/users/knoxode/projects/1>.
+
 ## Repository Context
 - **System:** NixOS flakes + Home Manager
 - **Desktop:** Hyprland (Wayland)
