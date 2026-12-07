@@ -2,6 +2,16 @@
 
 These apply on every host and project. Project `AGENTS.md` files add to them.
 
+## Tracking
+
+Work is tracked on the Homelab project:
+<https://github.com/users/knoxode/projects/1>. Repo boards: insertscout
+<https://github.com/users/knoxode/projects/4>, nixos-config
+<https://github.com/users/knoxode/projects/5>.
+
+Read the relevant board before open-ended work. Pick `agent-ready` Todo items,
+set them to In Progress, and move them to Done when the change lands.
+
 ## Delegation
 
 Subagents are worth using when they save context or wall-clock time, not by
