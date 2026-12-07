@@ -24,6 +24,10 @@
       owner = "shaiikura";
       mode = "0400";
     };
+    "homelab/github/token" = {
+      owner = "shaiikura";
+      mode = "0400";
+    };
   };
 
   # Pinned host keys (ssh-keyscan ed25519, 2026-12-07). System-wide so any user

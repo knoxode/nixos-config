@@ -48,7 +48,7 @@ lib.mkIf (config.home.username == "shaiikura") {
     '')
     (pkgs.writeShellScriptBin "gh-token" ''
       [ $# -gt 0 ] || { echo "usage: gh-token <command> [args...]" >&2; exit 2; }
-      exec env GH_TOKEN="$(cat /run/secrets/github/token)" ${pkgs.gh}/bin/gh "$@"
+      exec env GH_TOKEN="$(cat /run/secrets/homelab/github/token)" ${pkgs.gh}/bin/gh "$@"
     '')
   ];
 

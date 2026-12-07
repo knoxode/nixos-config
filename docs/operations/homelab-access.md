@@ -33,6 +33,8 @@ homelab:
     nomad: ...
   cloudflare:
     api_token: ...
+  github:
+    token: ...
 ```
 
 The SSH keys are per host on purpose: retiring one host means deleting one key
@@ -46,6 +48,12 @@ sops secrets/secrets.yaml
 ```
 
 Until then `hl` reports Infisical/Portainer as not configured, but SSH works.
+
+`homelab/github/token` is separate from the `github/token` PAT that the
+nixos-config PR automation uses. Fill it with a token that can read the three
+repositories (`nixos-config`, `homelab-ag`, `insertscout`); replace it with the
+GitHub App installation token when that lands. `homelab/cloudflare/api_token`
+is a scoped Cloudflare token, not a global API key.
 
 ## One-time install on the homelab hosts
 
