@@ -1,4 +1,9 @@
-{pkgs, inputs, config, ...}: let
+{
+  pkgs,
+  inputs,
+  config,
+  ...
+}: let
   nixAgent = inputs.nix-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in {
   programs.opencode = {
