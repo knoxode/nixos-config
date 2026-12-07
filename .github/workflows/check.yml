@@ -25,7 +25,8 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "17 4 * * *"
+    # Every third day at 04:17 UTC, after the lock updater.
+    - cron: "17 4 */3 * *"
   workflow_dispatch:
 
 permissions:

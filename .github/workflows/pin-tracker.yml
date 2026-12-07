@@ -31,7 +31,7 @@ jobs:
             const { execFileSync } = require('child_process');
 
             // Rescan a rolling window on every run. Idempotent: issues are
-            // matched by title, so daily lock merges do not duplicate them.
+            // matched by title, so periodic lock merges do not duplicate them.
             const args = [
               'log',
               '--format=%H%x09%s',

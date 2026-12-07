@@ -15,7 +15,7 @@ Runs on every PR and push.
 | `Lint` | Every PR and push | Alejandra, shellcheck, and deadnix |
 | `Evaluate <host>` ×3 | Every PR and push | Config evaluates for reuby, node, nomad |
 | `Evaluate gate` | Always (aggregate) | Required check for config changes and merges |
-| `Build <host>` ×3 | `flake.lock`-changing PRs (daily lock update) + manual dispatch | Full system closures build |
+| `Build <host>` ×3 | `flake.lock`-changing PRs (every-third-day lock update) + manual dispatch | Full system closures build |
 | `Build gate` | Always (aggregate) | Required only when `flake.lock` changes; green on build success/skip |
 
 Build triggers are decided by a paths-filter on `flake.lock` (not labels):
@@ -79,13 +79,14 @@ stores.
 ## Lock Update Automation
 
 `Maintenance — Auto-update flake.lock` (`update-flake.yml`) opens a lock PR
-daily and arms auto-merge on it. Reuses the same PR branch — a red lock PR
-is not duplicated daily; it rebases and retries. It updates every input, not
-just nixpkgs.
+every third day and arms auto-merge on it. Reuses the same PR branch — a red
+lock PR is not duplicated on the next run; it rebases and retries. It updates
+every input, not just nixpkgs.
 
 GitHub can start scheduled workflows several hours after the cron time, so
-"daily" means once per day rather than exactly at 03:43 UTC. The Check
-schedule is later in the file and runs after the updater in practice.
+"every third day" means one run per three-day window rather than exactly at
+03:43 UTC. The Check schedule is later in the file and runs after the updater
+in practice.
 
 A lock update does not by itself invalidate the whole cache. The expensive
 CachyOS kernel comes from a separate input; because CI now consumes
@@ -111,7 +112,7 @@ On red build, failure-analysis step posts PR comment with:
 - Ready-to-commit overlay snippet for affected host(s)
  
 **Fix flow:** Maintainer commits overlay to lock PR branch → gate re-runs green → auto-merge.
-When upstream fixes it, revert overlay → next daily update picks up fixed rev.
+When upstream fixes it, revert overlay → the next periodic update picks up the fixed rev.
  
 **Pin tracking:** `pin-tracker.yml` scans the last 30 days for
 `pin: <pkg> — Revert when ...` commits on every push to `main` (plus weekly)
