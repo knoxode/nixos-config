@@ -75,6 +75,7 @@ Use actual host/user names. Add `--json` for structured values.
 2. **Push** to origin
 3. **Open PR** with `gh` and arm auto-merge
 4. **Let gates decide** — required checks: `Evaluate gate`; `Build gate` for lock updates
+5. **Watch the merge** — after arming auto-merge, watch through merge and the resulting CI/deploy, then verify the deployed state before starting overlapping work
 
 ```sh
 # Push branch
@@ -86,6 +87,7 @@ gh pr merge --auto --squash
 ```
 
 **Merge notes:**
+- Batch related fixes into one branch and one PR; add commits to the open branch instead of opening a new PR per small change. Split only when the changes are independently revertible/reviewable. This keeps the CI/build matrix to one run.
 - Use `gh` for interactive PR work; it is authenticated as `knoxode` via `~/.config/gh/hosts.yml`.
 - Sync merge only when checks are green: `gh pr merge --squash`
 - Skipped checks (config PRs) = satisfied; cancelled/failed ≠ satisfied

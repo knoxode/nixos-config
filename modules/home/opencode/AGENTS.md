@@ -62,6 +62,18 @@ Follow the repository `AGENTS.md`. Never merge to a production branch or deploy
 without explicit approval from the developer you are working with. Record
 approval-gated work on the project board with the `needs-approval` label.
 
+## Watch merges and deploys
+
+A green PR is not the finish line; the deployed state is.
+
+- When you arm auto-merge or merge a PR that lands on a production branch,
+  watch the PR through merge and the resulting CI/deploy run.
+- Verify the deployed artifact before reporting done: image digest, health and
+  stack convergence as appropriate for the repository.
+- Do not start overlapping work on that repository until the merge and deploy
+  are clear. Use a background watcher rather than polling in the foreground.
+- Report the merge commit, workflow result and verification outcome.
+
 ## Cost
 
 The default model is a cheap flash model. Do not switch to a larger model for a
