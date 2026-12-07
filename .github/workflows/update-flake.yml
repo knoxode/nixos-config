@@ -21,8 +21,9 @@ name: Maintenance — Auto-update flake.lock
 on:
   workflow_dispatch:
   schedule:
-    # daily at 03:43 UTC, ahead of the daily Check run
-    - cron: "43 3 * * *"
+    # Every third day at 03:43 UTC, ahead of the Check run.
+    # Daily lock PRs made the hosted-runner bill roughly $18/month.
+    - cron: "43 3 */3 * *"
 
 permissions:
   contents: write
@@ -45,7 +46,7 @@ jobs:
           token: ${{ secrets.FLAKE_UPDATE_PAT }}
           pr-title: "chore: update flake.lock"
           pr-body: |
-            Automated daily flake.lock update.
+            Automated periodic flake.lock update.
 
             CI evaluates all hosts against the new lock. Merge when green.
             If this PR is red, the new upstream revisions broke evaluation -
