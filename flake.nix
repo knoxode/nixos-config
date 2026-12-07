@@ -38,6 +38,9 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Keep its own nixpkgs: the package needs a working fastmcp, and the
+    # current alexos nixpkgs marks fastmcp-slim broken.
+    nix-agent.url = "github:JEFF7712/nix-agent";
   };
 
   outputs = {nixpkgs, ...} @ inputs: let

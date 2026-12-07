@@ -1,10 +1,12 @@
-{pkgs, ...}: {
+{pkgs, inputs, config, ...}: let
+  nixAgent = inputs.nix-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
+in {
   programs.opencode = {
     enable = true;
 
     # The GitHub MCP command needs both binaries inside the wrapped OpenCode
     # PATH, including the systemd web service.
-    extraPackages = [pkgs.gh pkgs.github-mcp-server];
+    extraPackages = [pkgs.gh pkgs.github-mcp-server nixAgent];
 
     # Shared instructions and agents for every host. Project AGENTS.md files
     # still apply on top of this.
@@ -99,10 +101,24 @@
           "set -e; token=$(gh auth token); if [ -z \"$token\" ]; then echo 'gh auth token returned empty' >&2; exit 1; fi; GITHUB_PERSONAL_ACCESS_TOKEN=$token exec github-mcp-server stdio --toolsets context,repos,issues,pull_requests,projects,actions,labels"
         ];
       };
+
+      # Operational NixOS/Home Manager tools. Privileged automation is
+      # deliberately not enabled: switch/rollback fail with `privilege` until
+      # a human authenticates, while build/diff/eval/locate/check stay read-only.
+      # Usage logging is on for the trial; it writes only local JSONL events.
+      mcp.servers.nix-agent = {
+        type = "local";
+        enabled = true;
+        command = ["${nixAgent}/bin/nix-agent"];
+        env = {
+          NIX_AGENT_FLAKE = "${config.home.homeDirectory}/alexos";
+          NIX_AGENT_USAGE_LOG = "1";
+        };
+      };
     };
   };
 
   # Keep the server binary available outside OpenCode for manual use. The MCP
   # command above gets it from the wrapped PATH, not this profile entry.
-  home.packages = [pkgs.github-mcp-server];
+  home.packages = [pkgs.github-mcp-server nixAgent];
 }
