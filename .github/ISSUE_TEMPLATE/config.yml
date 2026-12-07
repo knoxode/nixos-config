@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: nixos-config project board
+    url: https://github.com/users/knoxode/projects/5
+    about: Track, prioritize and pick up host, CI and documentation work.

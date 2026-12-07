@@ -1,0 +1,44 @@
+name: Task
+description: Feature, host change, CI change, or documentation.
+title: ""
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - hosts
+        - ci
+        - secrets
+        - dev
+        - docs
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0
+        - P1
+        - P2
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Acceptance criteria, including the evaluation or build to run.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Links, constraints, and anything an agent needs to pick this up.
