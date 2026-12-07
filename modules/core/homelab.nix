@@ -24,7 +24,7 @@
       owner = "shaiikura";
       mode = "0400";
     };
-    "homelab/github/token" = {
+    "homelab/github/${host}/token" = {
       owner = "shaiikura";
       mode = "0400";
     };
