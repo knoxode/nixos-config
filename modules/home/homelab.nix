@@ -25,6 +25,11 @@
         identityFile = "${config.home.homeDirectory}/.ssh/id_homelab";
         identitiesOnly = true;
       };
+      # Preserve the manually managed entry that home-manager now owns.
+      "arc-login.arc.ox.ac.uk" = {
+        hostname = "arc-login.arc.ox.ac.uk";
+        user = "reub0524";
+      };
     };
   };
 
