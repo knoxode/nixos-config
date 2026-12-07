@@ -6,6 +6,10 @@
   imports = [inputs.stylix.nixosModules.stylix];
   stylix = {
     enable = true;
+    # Stylix tracks nixpkgs unstable here; its release check only compares
+    # release numbers and warns on every eval. The flake input is the actual
+    # version source.
+    enableReleaseChecks = false;
     # targets = {
     #   plymouth.enable = false;
     # };
