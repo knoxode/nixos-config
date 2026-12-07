@@ -2,7 +2,7 @@
 description: Reviews a diff for correctness, regressions and missing tests. Read-only.
 mode: subagent
 model: openrouter/deepseek/deepseek-v4.1-flash-1017
-steps: 12
+steps: 16
 permissions:
   - action: edit
     resource: "*"
@@ -24,6 +24,9 @@ permissions:
     effect: allow
   - action: shell
     resource: "rg *"
+    effect: allow
+  - action: shell
+    resource: "nix eval *"
     effect: allow
 ---
 

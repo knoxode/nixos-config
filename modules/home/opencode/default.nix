@@ -2,6 +2,10 @@
   programs.opencode = {
     enable = true;
 
+    # The GitHub MCP command needs both binaries inside the wrapped OpenCode
+    # PATH, including the systemd web service.
+    extraPackages = [pkgs.gh pkgs.github-mcp-server];
+
     # Shared instructions and agents for every host. Project AGENTS.md files
     # still apply on top of this.
     context = ./AGENTS.md;
@@ -92,13 +96,13 @@
         command = [
           "sh"
           "-c"
-          "GITHUB_PERSONAL_ACCESS_TOKEN=$(gh auth token) exec github-mcp-server stdio --toolsets context,repos,issues,pull_requests,projects,actions,labels"
+          "set -e; token=$(gh auth token); if [ -z \"$token\" ]; then echo 'gh auth token returned empty' >&2; exit 1; fi; GITHUB_PERSONAL_ACCESS_TOKEN=$token exec github-mcp-server stdio --toolsets context,repos,issues,pull_requests,projects,actions,labels"
         ];
       };
     };
   };
 
-  # Available for a local stdio fallback (PAT/device auth) if a host cannot
-  # complete the remote OAuth flow.
+  # Keep the server binary available outside OpenCode for manual use. The MCP
+  # command above gets it from the wrapped PATH, not this profile entry.
   home.packages = [pkgs.github-mcp-server];
 }
