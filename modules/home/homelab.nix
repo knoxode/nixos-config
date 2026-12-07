@@ -58,4 +58,3 @@ lib.mkIf (config.home.username == "shaiikura") {
     prox = "ssh prox";
   };
 }
-

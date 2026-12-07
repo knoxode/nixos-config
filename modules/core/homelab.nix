@@ -7,10 +7,7 @@
 #
 # Everything else should be pulled from Infisical at use time rather than
 # copied into this file. See homelab-ag docs/unified-access.md.
-{
-  host,
-  ...
-}: {
+{host, ...}: {
   sops.secrets = {
     "homelab/ssh/${host}/id_ed25519" = {
       owner = "shaiikura";
