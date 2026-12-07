@@ -16,6 +16,7 @@
     ./ghostty.nix
     ./grim.nix
     ./harperSharedLib.nix
+    ./homelab.nix
     ./shellAliases.nix
     ./stylix.nix
     ./systemd.nix
