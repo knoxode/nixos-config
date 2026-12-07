@@ -16,16 +16,21 @@
         };
       };
 
-      # Official GitHub MCP server, hosted by GitHub. OpenCode performs the
-      # OAuth flow; no token is stored in the Nix store or the repo.
+      # Official GitHub MCP server, local stdio mode. GitHub's remote endpoint
+      # does not support dynamic client registration, so OpenCode's OAuth flow
+      # fails. Use the existing `gh` token instead; it never enters the Nix
+      # store or the config file.
       #
       # Keep the toolset list narrow: the server otherwise registers enough
       # tools to crowd the context window. Add toolsets as needed.
       mcp.servers.github = {
-        type = "remote";
-        url = "https://api.githubcopilot.com/mcp/";
+        type = "local";
         enabled = true;
-        headers."X-MCP-Toolsets" = "context,repos,issues,pull_requests,projects,actions,labels";
+        command = [
+          "sh"
+          "-c"
+          "GITHUB_PERSONAL_ACCESS_TOKEN=$(gh auth token) exec github-mcp-server stdio --toolsets context,repos,issues,pull_requests,projects,actions,labels"
+        ];
       };
     };
   };
