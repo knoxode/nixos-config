@@ -14,6 +14,8 @@ Work is tracked in the **nixos-config** project:
 - Use the `needs-approval` label when a change needs the working developer's
   sign-off before it is applied to hosts.
 - The cross-repo board is <https://github.com/users/knoxode/projects/1>.
+- Before changing or deploying a homelab stack, read the stack risk tiers in
+  `knoxode/homelab-ag/AGENTS.md`; Tier A changes need `needs-approval`.
 
 ## Repository Context
 - **System:** NixOS flakes + Home Manager
