@@ -8,29 +8,43 @@
 lib.mkIf (config.home.username == "shaiikura") {
   programs.ssh = {
     enable = true;
-    matchBlocks = {
+    enableDefaultConfig = false;
+    settings = {
+      # Equivalent of the old built-in default config, now explicit.
+      "*" = {
+        ForwardAgent = false;
+        AddKeysToAgent = "no";
+        Compression = false;
+        ServerAliveInterval = 0;
+        ServerAliveCountMax = 3;
+        HashKnownHosts = false;
+        UserKnownHostsFile = "~/.ssh/known_hosts";
+        ControlMaster = "no";
+        ControlPath = "~/.ssh/master-%r@%n:%p";
+        ControlPersist = "no";
+      };
       ag = {
-        hostname = "192.168.1.118";
-        user = "root";
-        identityFile = "${config.home.homeDirectory}/.ssh/id_homelab";
-        identitiesOnly = true;
+        HostName = "192.168.1.118";
+        User = "root";
+        IdentityFile = "${config.home.homeDirectory}/.ssh/id_homelab";
+        IdentitiesOnly = true;
       };
       plex = {
-        hostname = "192.168.1.21";
-        user = "root";
-        identityFile = "${config.home.homeDirectory}/.ssh/id_homelab";
-        identitiesOnly = true;
+        HostName = "192.168.1.21";
+        User = "root";
+        IdentityFile = "${config.home.homeDirectory}/.ssh/id_homelab";
+        IdentitiesOnly = true;
       };
       prox = {
-        hostname = "192.168.1.43";
-        user = "root";
-        identityFile = "${config.home.homeDirectory}/.ssh/id_homelab";
-        identitiesOnly = true;
+        HostName = "192.168.1.43";
+        User = "root";
+        IdentityFile = "${config.home.homeDirectory}/.ssh/id_homelab";
+        IdentitiesOnly = true;
       };
       # Preserve the manually managed entry that home-manager now owns.
       "arc-login.arc.ox.ac.uk" = {
-        hostname = "arc-login.arc.ox.ac.uk";
-        user = "reub0524";
+        HostName = "arc-login.arc.ox.ac.uk";
+        User = "reub0524";
       };
     };
   };

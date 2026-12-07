@@ -7,6 +7,9 @@
 in {
   stylix = {
     enable = true;
+    # See modules/core/stylix.nix: unstable tracks master, so the release
+    # check is noise rather than a mismatch signal.
+    enableReleaseChecks = false;
     base16Scheme = "${pkgs.base16-schemes}/share/themes/catppuccin-mocha.yaml";
     polarity = "dark";
     targets = {

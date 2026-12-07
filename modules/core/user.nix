@@ -37,7 +37,7 @@ in {
   home-manager = {
     sharedModules = [
       ./../home
-      inputs.nvf.homeManagerModules.default
+      inputs.nvf.homeModules.default
     ];
     useUserPackages = true;
     useGlobalPkgs = true;
