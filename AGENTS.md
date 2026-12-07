@@ -75,6 +75,7 @@ Use actual host/user names. Add `--json` for structured values.
 2. **Push** to origin
 3. **Open PR** with `gh` and arm auto-merge
 4. **Let gates decide** — required checks: `Evaluate gate`; `Build gate` for lock updates
+5. **Watch the merge** — after arming auto-merge, watch through merge and the resulting CI/deploy, then verify the deployed state before starting overlapping work
 
 ```sh
 # Push branch
