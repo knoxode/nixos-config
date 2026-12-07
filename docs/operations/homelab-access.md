@@ -43,14 +43,9 @@ homelab:
 The SSH keys are per host on purpose: retiring one host means deleting one key
 from `authorized_keys`, not rotating a fleet-wide secret.
 
-The `env` files start with empty credentials. Fill each host's with its **own**
-Infisical machine identity (Universal Auth) and a Portainer API token:
-
-```sh
-sops secrets/secrets.yaml
-```
-
-Until then `hl` reports Infisical/Portainer as not configured, but SSH works.
+`homelab/env/reuby` and `homelab/env/node` use their own Infisical machine
+identities. `homelab/env/nomad` still contains the copied reuby identity; replace
+it with nomad's own client secret when the host is powered on.
 
 `homelab/github/<host>/token` is separate from the `github/token` PAT that the
 nixos-config PR automation uses. Fill each host's with a token that can read the
@@ -58,6 +53,10 @@ three repositories (`nixos-config`, `homelab-ag`, `insertscout`); replace it wit
 the GitHub App installation token when that lands.
 `homelab/cloudflare/api_token` is a shared, scoped Cloudflare token, not a
 global API key.
+
+The project is at its four-identity limit: `reuby`, `node`, `nomad` and
+`backup`. The former `ci-deploy` identity was merged into `backup`; adding a host
+means retiring or consolidating one.
 
 ## One-time install on the homelab hosts
 
@@ -119,9 +118,10 @@ gh-token auth status
 - `hl` itself is not installed by this module. On a host with the homelab
   checkout, link it:
   `mkdir -p ~/.local/bin && ln -sf ~/coding_projects/homelab-ag/scripts/hl ~/.local/bin/hl`.
-- Infisical machine identities and Cloudflare/GitHub tokens still need to be
-  created and scoped. The target model (per-host identities, GitHub App,
-  SSH CA, scoped Cloudflare tokens) is in the homelab-ag repository,
-  `docs/unified-access.md`.
+  `~/.local/bin` is already on the managed `PATH`.
+- Infisical identities for `reuby` and `node` are in place; `nomad` is pending
+  until the host is powered on. The GitHub App, per-purpose Cloudflare tokens,
+  SSH CA and per-host age keys are still open. The target model is in the
+  homelab-ag repository, `docs/unified-access.md`.
 - The sops age key is currently shared at `~/.config/sops/age/keys.txt`. Moving
   to per-host age keys (or SSH host keys) is part of the unified-access work.
