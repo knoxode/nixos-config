@@ -1,0 +1,45 @@
+# Global agent instructions
+
+These apply on every host and project. Project `AGENTS.md` files add to them.
+
+## Delegation
+
+Subagents are worth using when they save context or wall-clock time, not by
+default. Delegate deliberately.
+
+Good uses:
+
+- `explore` for broad codebase search: tracing a symbol across packages, or
+  answering "where is this handled" when the parent does not need the raw file
+  contents afterwards.
+- `general` for self-contained research or a multi-step task in a separate area
+  that can run while the parent works elsewhere.
+- `reviewer` for a read-only review of a non-trivial diff before it merges.
+
+Keep in the main agent:
+
+- single-file edits and small fixes;
+- work that needs back-and-forth with the user;
+- anything involving secrets, production deploys, or approval;
+- tasks where the parent already has the relevant context loaded.
+
+Subagents start with fresh context. Give them a complete, self-contained brief
+(paths, goal, constraints, and what to return) and expect a report, not a
+conversation. Do not delegate just to parallelise trivial steps; the setup
+overhead is not worth it.
+
+Keep at most two subagents running at once, and only for genuinely independent
+work. Every subagent carries its own system prompt and tool schema, so a small
+task done inline is usually cheaper than a hand-off.
+
+## Approval and production
+
+Follow the repository `AGENTS.md`. Never merge to a production branch or deploy
+without explicit approval from the developer you are working with. Record
+approval-gated work on the project board with the `needs-approval` label.
+
+## Cost
+
+The default model is a cheap flash model. Do not switch to a larger model for a
+task that a flash model can finish. Use subagents to keep the parent context
+small, not to multiply requests.
