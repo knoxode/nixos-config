@@ -1,9 +1,11 @@
 {
   config,
   host,
+  lib,
   pkgs,
   ...
-}: {
+}:
+lib.mkIf (config.home.username == "shaiikura") {
   programs.ssh = {
     enable = true;
     matchBlocks = {
