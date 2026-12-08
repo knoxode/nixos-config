@@ -15,11 +15,14 @@ Runs on every PR and push.
 | `Lint` | Every PR and push | Alejandra, shellcheck, and deadnix |
 | `Evaluate <host>` ×3 | Every PR and push | Config evaluates for reuby, node, nomad |
 | `Evaluate gate` | Always (aggregate) | Required check for config changes and merges |
-| `Build <host>` ×3 | `flake.lock`-changing PRs (every-third-day lock update) + manual dispatch | Full system closures build |
+| `Build <host>` ×3 | `flake.lock`-changing PRs and merges (every-third-day lock update) + manual dispatch | Full system closures build |
 | `Build gate` | Always (aggregate) | Required only when `flake.lock` changes; green on build success/skip |
 
 Build triggers are decided by a paths-filter on `flake.lock` (not labels):
-config-only PRs skip builds and get a green gate.
+config-only PRs and config-only merges skip builds and get a green gate. A
+lock-changing merge rebuilds on `main` so the new lock's store is cached in
+`main`'s scope for later lock PRs; a config-only merge does not, because the
+lock (and therefore the cache key) is unchanged.
 
 ### Binary Cache (alexos.cachix.org)
 
@@ -51,16 +54,20 @@ comment.
 
 `nix-community/cache-nix-action` snapshots the runner store in eval and
 build jobs, keyed on `hashFiles('flake.lock')`. Restore uses host-specific
-`restore-prefixes-all-matches` so a fresh lock PR can see caches from `main`
-and earlier runs; `restore-prefixes-first-match` only searches the current
-ref and therefore always misses on a new PR. Each build entry is capped at
-`3G` so three host caches fit inside the repo-wide 10 GB limit; anything
-beyond the cap is covered by cachix.
+`restore-prefixes-all-matches` (`build-<host>-v1-`) so a fresh lock PR can
+see caches from `main` and earlier runs. The previous `build-v1-` prefix never
+matched the host-specific keys. Each build entry is capped at `3G` so three
+host caches fit inside the repo-wide 10 GB limit; anything beyond the cap is
+covered by cachix.
 
 GHA store caches are best-effort (the 10 GB repo cap evicts old entries).
 The cachix and upstream binary caches are the authoritative closure cache;
 the GHA cache mainly avoids re-fetching flake inputs and recently built
 stores.
+
+A lock-changing merge runs the build on `main` so the new lock's entry lands
+in `main`'s cache scope. Config-only merges skip that build: the key is
+unchanged, so the entry already exists and the rebuild would save nothing.
 
 ### Required Status Checks
 
@@ -70,7 +77,9 @@ stores.
 
 **Merges**: Squash-merges via auto-merge once required checks pass. Broken locks cannot reach `main` unverified.
 
-- Config PRs merge in ~2 min (builds skip)
+- Config PRs merge in ~2 min (builds skip); a config-only merge is also
+  eval-only. Auto-update builds on the host and fails before activation if
+  the config cannot build.
 - Lock PRs wait for full builds (minutes when upstream caches are warm;
   longer when a kernel or other input must build)
 
