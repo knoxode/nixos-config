@@ -93,9 +93,13 @@ jobs:
           nix run nixpkgs#shellcheck -- \
             modules/core/auto-update.sh \
             modules/core/wifi-powersave.sh \
+            modules/core/wifi-powersave.test.sh \
             modules/core/wireguard-dispatcher.sh \
             modules/core/wireguard-endpoint.sh \
             modules/home/harper-shared-dict.sh
+
+      - name: Test Wi-Fi powersave policy
+        run: bash modules/core/wifi-powersave.test.sh
 
       - name: Check for unused bindings
         run: nix run nixpkgs#deadnix -- --fail .
