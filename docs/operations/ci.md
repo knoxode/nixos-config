@@ -13,8 +13,8 @@ Runs on every PR and push.
 | Job | Runs On | Proves |
 |-----|---------|--------|
 | `Lint` | Every PR and push | Alejandra, shellcheck, and deadnix |
-| `Evaluate <host>` ×3 | Every PR and push | Config evaluates for reuby, node, nomad |
-| `Evaluate gate` | Always (aggregate) | Required check for config changes and merges |
+| `Evaluate <host>` ×3 | Config-only PRs/merges and the scheduled run (no build) | Config evaluates for reuby, node, nomad |
+| `Evaluate gate` | Always (aggregate) | Required check; passes on a successful eval matrix, or on a successful build when builds run |
 | `Build <host>` ×3 | `flake.lock`-changing PRs and merges (every-third-day lock update) + manual dispatch | Full system closures build |
 | `Build gate` | Always (aggregate) | Required only when `flake.lock` changes; green on build success/skip |
 
@@ -23,6 +23,13 @@ config-only PRs and config-only merges skip builds and get a green gate. A
 lock-changing merge rebuilds on `main` so the new lock's store is cached in
 `main`'s scope for later lock PRs; a config-only merge does not, because the
 lock (and therefore the cache key) is unchanged.
+
+Builds already evaluate the config, so the `eval` matrix is skipped whenever
+builds run (lock-changing PRs/merges and manual dispatch). `Evaluate gate`
+remains the required check in both cases: it requires the eval matrix when
+builds are skipped, and the build result when they run. Config-only changes
+therefore still block on a real evaluation, and branch protection only needs
+the stable gate names, not the matrix jobs.
 
 ### Binary Cache (alexos.cachix.org)
 
@@ -78,7 +85,7 @@ unchanged, so the entry already exists and the rebuild would save nothing.
 
 ### Required Status Checks
 
-- `Evaluate gate` (aggregate over the three host evals) — config changes and merges
+- `Evaluate gate` (aggregate) — passes on the host evals when builds are skipped, or on `Build` success when they run; required for all PRs and merges
 - `Build gate` (aggregate) — only required when `flake.lock` changes; green when builds are skipped
 - `Lint` — formatting, shellcheck, and deadnix; not required by default, add it to branch protection if desired
 
@@ -88,7 +95,8 @@ unchanged, so the entry already exists and the rebuild would save nothing.
   eval-only. Auto-update builds on the host and fails before activation if
   the config cannot build.
 - Lock PRs wait for full builds (minutes when upstream caches are warm;
-  longer when a kernel or other input must build)
+  longer when a kernel or other input must build); the build also covers
+  evaluation, so there is no separate eval wait
 
 ---
 

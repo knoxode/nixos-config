@@ -6,7 +6,9 @@ name: CI — Evaluate & Build Hosts
 #              and manual runs; everything else skips straight to a green gate).
 #   lint    -> Nix formatting and shellcheck (not gating unless added to
 #              branch protection).
-#   eval    -> every host must still evaluate (cheap required gate; never builds).
+#   eval    -> every host must evaluate when no build will run. A build already
+#              evaluates the config, so lock PRs/merges and manual runs skip
+#              the eval matrix and rely on the build result.
 #   build   -> lock-changing PR/merge and manual builds. Each build publishes
 #              to alexos.cachix.org unconditionally: the full closure on
 #              success, or just the constituents that built before a failure
@@ -106,6 +108,12 @@ jobs:
 
   eval:
     name: Evaluate ${{ matrix.host }}
+    needs: [changes]
+    # A build evaluates the config anyway; run the eval matrix only when no
+    # build is planned (config-only PRs/merges and the scheduled run).
+    if: >-
+      github.event_name != 'workflow_dispatch' &&
+      needs.changes.outputs.lock != 'true'
     runs-on: ubuntu-latest
     # Bound the job even if fetching flake inputs or the evaluator itself
     # stalls, so a hung required check fails visibly instead of blocking every
@@ -137,19 +145,41 @@ jobs:
 
   eval-gate:
     name: Evaluate gate
-    needs: [eval]
+    needs: [changes, eval, build]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Aggregate evaluation results (required check)
+      - name: Aggregate evaluation/build results (required check)
         env:
-          RESULT: ${{ needs.eval.result }}
+          EVENT: ${{ github.event_name }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          LOCK_CHANGED: ${{ needs.changes.outputs.lock }}
+          EVAL_RESULT: ${{ needs.eval.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
-          if [ "$RESULT" != "success" ]; then
-            echo "::error::Evaluation result: $RESULT"
-            exit 1
+          # Fail closed if change detection failed for a PR or a merge.
+          if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "push" ]; then
+            if [ "$CHANGES_RESULT" != "success" ]; then
+              echo "::error::Lock change detection failed."
+              exit 1
+            fi
           fi
-          echo "All host evaluations succeeded."
+
+          # Builds evaluate the config too. On build events the build result is
+          # authoritative; otherwise the eval matrix must have run and passed.
+          if [ "$EVENT" = "workflow_dispatch" ] || [ "$LOCK_CHANGED" = "true" ]; then
+            if [ "$BUILD_RESULT" != "success" ]; then
+              echo "::error::Build result: $BUILD_RESULT"
+              exit 1
+            fi
+            echo "Builds succeeded; evaluation is covered by the build."
+          else
+            if [ "$EVAL_RESULT" != "success" ]; then
+              echo "::error::Evaluation result: $EVAL_RESULT"
+              exit 1
+            fi
+            echo "All host evaluations succeeded."
+          fi
 
   build:
     name: Build ${{ matrix.host }}
