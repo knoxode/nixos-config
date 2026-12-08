@@ -1,7 +1,6 @@
 {
   pkgs,
   inputs,
-  config,
   ...
 }: let
   nixAgent = inputs.nix-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
@@ -9,9 +8,10 @@ in {
   programs.opencode = {
     enable = true;
 
-    # The GitHub MCP command needs both binaries inside the wrapped OpenCode
-    # PATH, including the systemd web service.
-    extraPackages = [pkgs.gh pkgs.github-mcp-server nixAgent];
+    # Keep only the CLI/agent binaries on the wrapped PATH. MCP servers are
+    # registered per project (`.opencode/opencode.json`) so projects that do
+    # not need them never pay their tool-definition context.
+    extraPackages = [pkgs.gh pkgs.mcp-nixos nixAgent];
 
     # Shared instructions and agents for every host. Project AGENTS.md files
     # still apply on top of this.
@@ -90,44 +90,23 @@ in {
         max_bytes = 51200;
       };
 
-      # Official GitHub MCP server, local stdio mode. GitHub's remote endpoint
-      # does not support dynamic client registration, so OpenCode's OAuth flow
-      # fails. Use the existing `gh` token instead; it never enters the Nix
-      # store or the config file.
+      # MCP servers are intentionally not registered globally. A server's tool
+      # definitions are loaded in every project, whether or not the project
+      # needs them, and a global GitHub server competes with the cheaper `gh`
+      # CLI + skill already used by the repositories here.
       #
-      # Keep the toolset list narrow: the server otherwise registers enough
-      # tools to crowd the context window. Add toolsets as needed.
+      # Each repository declares the servers it needs in
+      # `.opencode/opencode.json`, for example:
       #
-      # The `projects` toolset needs the `project` scope on the gh OAuth token
-      # (`gh auth refresh -s project`); without it project tools fail with
-      # "requires one of ['read:project']".
-      mcp.servers.github = {
-        type = "local";
-        enabled = true;
-        command = [
-          "sh"
-          "-c"
-          "set -e; token=$(gh auth token); if [ -z \"$token\" ]; then echo 'gh auth token returned empty' >&2; exit 1; fi; GITHUB_PERSONAL_ACCESS_TOKEN=$token exec github-mcp-server stdio --toolsets context,repos,issues,pull_requests,projects,actions,labels"
-        ];
-      };
-
-      # Operational NixOS/Home Manager tools. Privileged automation is
-      # deliberately not enabled: switch/rollback fail with `privilege` until
-      # a human authenticates, while build/diff/eval/locate/check stay read-only.
-      # Usage logging is on for the trial; it writes only local JSONL events.
-      mcp.servers.nix-agent = {
-        type = "local";
-        enabled = true;
-        command = ["${nixAgent}/bin/nix-agent"];
-        env = {
-          NIX_AGENT_FLAKE = "${config.home.homeDirectory}/alexos";
-          NIX_AGENT_USAGE_LOG = "1";
-        };
-      };
+      #   { "mcp": { "servers": {
+      #       "nixos": { "type": "local", "command": ["mcp-nixos"] }
+      #   } } }
+      #
+      # This repository's own set is in `.opencode/opencode.json`.
     };
   };
 
-  # Keep the server binary available outside OpenCode for manual use. The MCP
-  # command above gets it from the wrapped PATH, not this profile entry.
-  home.packages = [pkgs.github-mcp-server nixAgent];
+  # Keep the NixOS MCP helper available outside OpenCode for manual use. The
+  # wrapped PATH above is what MCP commands use.
+  home.packages = [nixAgent];
 }
