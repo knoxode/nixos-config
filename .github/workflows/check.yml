@@ -92,6 +92,7 @@ jobs:
         run: |
           nix run nixpkgs#shellcheck -- \
             modules/core/auto-update.sh \
+            modules/core/wifi-powersave.sh \
             modules/core/wireguard-dispatcher.sh \
             modules/core/wireguard-endpoint.sh \
             modules/home/harper-shared-dict.sh
