@@ -77,7 +77,9 @@ unchanged, so the entry already exists and the rebuild would save nothing.
 
 **Merges**: Squash-merges via auto-merge once required checks pass. Broken locks cannot reach `main` unverified.
 
-- Config PRs merge in ~2 min (builds skip)
+- Config PRs merge in ~2 min (builds skip); a config-only merge is also
+  eval-only. Auto-update builds on the host and fails before activation if
+  the config cannot build.
 - Lock PRs wait for full builds (minutes when upstream caches are warm;
   longer when a kernel or other input must build)
 
