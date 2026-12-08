@@ -2,17 +2,18 @@ name: CI — Evaluate & Build Hosts
 
 # Phases covered by this workflow:
 #
-#   changes -> decide whether builds are needed (lock PRs / manual runs;
-#              config-only PRs skip straight to a green gate).
+#   changes -> decide whether builds are needed (lock-changing PRs/merges
+#              and manual runs; everything else skips straight to a green gate).
 #   lint    -> Nix formatting and shellcheck (not gating unless added to
 #              branch protection).
 #   eval    -> every host must still evaluate (cheap required gate; never builds).
-#   build   -> lock-PR / manual builds. Each build publishes to
-#              alexos.cachix.org unconditionally: the full closure on success,
-#              or just the constituents that built before a failure (cachix
-#              skips paths already in the cache). A squash merge has the same
-#              tree as its lock PR, so the cache is warm exactly when it
-#              matters and nothing rebuilds on main afterwards.
+#   build   -> lock-changing PR/merge and manual builds. Each build publishes
+#              to alexos.cachix.org unconditionally: the full closure on
+#              success, or just the constituents that built before a failure
+#              (cachix skips paths already in the cache). A lock merge rebuilds
+#              on main so the new lock's store lands in main's GHA cache scope;
+#              config-only merges skip that rebuild because the lock - and
+#              therefore the cache key - is unchanged.
 #   gates   -> stable aggregate required checks for branch protection.
 #
 # Required checks: `Evaluate gate` for config changes and merges; `Build gate`
@@ -42,13 +43,34 @@ jobs:
     name: Determine whether builds are needed
     runs-on: ubuntu-latest
     outputs:
-      lock: ${{ steps.filter.outputs.lock }}
+      lock: ${{ steps.filter-pr.outputs.lock || steps.filter-push.outputs.lock }}
     steps:
-      - name: Detect flake.lock changes (config-only PRs skip builds)
+      - name: Check out repository for push change detection
+        if: github.event_name == 'push'
+        uses: actions/checkout@v7
+        with:
+          # The filter needs the pre-push commit to diff against.
+          fetch-depth: 0
+
+      - name: Detect flake.lock changes in a PR (config-only PRs skip builds)
         if: github.event_name == 'pull_request'
-        id: filter
+        id: filter-pr
         uses: dorny/paths-filter@v4
         with:
+          filters: |
+            lock:
+              - 'flake.lock'
+
+      - name: Detect flake.lock changes in a merge (config-only merges skip builds)
+        # A zero "before" means a new or force-pushed ref; main forbids both.
+        if: >-
+          github.event_name == 'push' &&
+          github.event.before != '0000000000000000000000000000000000000000'
+        id: filter-push
+        uses: dorny/paths-filter@v4
+        with:
+          base: ${{ github.event.before }}
+          ref: ${{ github.sha }}
           filters: |
             lock:
               - 'flake.lock'
@@ -131,9 +153,7 @@ jobs:
     needs: [changes]
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'push' ||
-      (github.event_name == 'pull_request' &&
-       needs.changes.result == 'success' &&
+      (needs.changes.result == 'success' &&
        needs.changes.outputs.lock == 'true')
     runs-on: ubuntu-latest
     strategy:
@@ -154,10 +174,10 @@ jobs:
             extra-substituters = https://hyprland.cachix.org https://winapps.cachix.org https://noctalia.cachix.org https://cache.lantian.pub/lantian
             extra-trusted-public-keys = hyprland.cachix.org-1:a7pgxzMz8+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= winapps.cachix.org-1:HI82jWrXZsQRar/PChgIx1unmuEsiQMQq+zt05CD36g= noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
 
-      # Prior lock-PR/main builds warm this; the store carries across runs
-      # even when only a fix commit (not flake.lock) changed. all-matches is
-      # required to see main/other-ref caches for a fresh lock PR.
-      - name: Restore nix store (prior lock-PR builds warm this)
+      # Prior lock-PR and lock-merge builds warm this; the store carries
+      # across runs even when only a fix commit (not flake.lock) changed.
+      # all-matches is required to see main's cache for a fresh lock PR.
+      - name: Restore nix store (prior lock-PR/merge builds warm this)
         uses: nix-community/cache-nix-action@v7
         with:
           primary-key: build-${{ matrix.host }}-v1-${{ hashFiles('flake.lock') }}
@@ -352,20 +372,25 @@ jobs:
           LOCK_CHANGED: ${{ needs.changes.outputs.lock }}
           BUILD_RESULT: ${{ needs.build.result }}
         run: |
-          # Fail closed if PR change detection failed.
-          if [ "$EVENT" = "pull_request" ] &&
-             [ "$CHANGES_RESULT" != "success" ]; then
-            echo "::error::Lock change detection failed."
-            exit 1
+          # Fail closed if change detection failed for a PR or a merge.
+          if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "push" ]; then
+            if [ "$CHANGES_RESULT" != "success" ]; then
+              echo "::error::Lock change detection failed."
+              exit 1
+            fi
           fi
 
-          # Builds are mandatory for lock PRs, manual runs, and main pushes
-          # (main builds populate main's branch cache scope — PR caches don't
-          # transfer on merge — so later lock PRs can prefix-restore).
+          # Builds are mandatory for lock-changing PRs and merges, and manual
+          # runs. Config-only changes skip builds and get a green gate. A lock
+          # merge rebuilds on main so the new lock's store is cached in main's
+          # scope for later lock PRs.
+          required=false
           if [ "$EVENT" = "workflow_dispatch" ] ||
-             [ "$EVENT" = "push" ] ||
-             { [ "$EVENT" = "pull_request" ] &&
-               [ "$LOCK_CHANGED" = "true" ]; }; then
+             [ "$LOCK_CHANGED" = "true" ]; then
+            required=true
+          fi
+
+          if [ "$required" = true ]; then
             if [ "$BUILD_RESULT" != "success" ]; then
               echo "::error::Required builds: $BUILD_RESULT"
               exit 1
