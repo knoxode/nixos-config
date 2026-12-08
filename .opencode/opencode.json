@@ -19,7 +19,10 @@
       },
       "nix-agent": {
         "type": "local",
-        "command": ["nix-agent"]
+        "command": ["nix-agent"],
+        "environment": {
+          "NIX_AGENT_FLAKE": "{env:HOME}/alexos"
+        }
       }
     }
   }
