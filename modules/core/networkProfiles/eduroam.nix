@@ -14,6 +14,11 @@
       wifi = {
         ssid = "eduroam";
         mode = "infrastructure";
+        # 5 GHz-only: band "a" is a hard ban on 2.4 GHz, not a preference
+        # (NM has no band-preference knob; the supplicant picks the strongest
+        # AP, which lands on congested 2.4 GHz on campus). "" where only
+        # 2.4 GHz eduroam exists.
+        band = "a";
       };
 
       wifi-security.key-mgmt = "wpa-eap";
