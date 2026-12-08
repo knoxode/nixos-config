@@ -9,6 +9,18 @@
     runtimeInputs = [pkgs.iw];
     text = builtins.readFile ./wifi-powersave.sh;
   };
+
+  wifiPowersaveDispatcher = pkgs.writeShellApplication {
+    name = "wifi-powersave-dispatcher";
+    runtimeInputs = [config.systemd.package];
+    text = ''
+      case "$2" in
+        up|reapply|connectivity-change)
+          systemctl start --no-block wifi-powersave.service
+          ;;
+      esac
+    '';
+  };
 in {
   imports = [
     ./networkProfiles/eduroam.nix
@@ -65,17 +77,7 @@ in {
 
   environment.etc = lib.mkIf config.alexos.host.wifiPowersave {
     "NetworkManager/dispatcher.d/30-wifi-powersave" = {
-      source = pkgs.writeShellApplication {
-        name = "wifi-powersave-dispatcher";
-        runtimeInputs = [config.systemd.package];
-        text = ''
-          case "$2" in
-            up|reapply|connectivity-change)
-              systemctl start --no-block wifi-powersave.service
-              ;;
-          esac
-        '';
-      };
+      source = lib.getExe wifiPowersaveDispatcher;
       mode = "0555";
     };
   };
