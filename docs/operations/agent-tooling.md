@@ -32,6 +32,23 @@ Both binaries are on the wrapped OpenCode `PATH` via
 with a privilege error until a human authenticates, which matches the rule in
 `AGENTS.md` that activation is human-only.
 
+## Evaluation (2026-12-08)
+
+Trial on `reuby` with OpenCode 2.4.1 using the project config above.
+
+| Server | Tested | Result |
+|---|---|---|
+| `mcp-nixos` 3.0.2 | `initialize`/`tools/list`, package lookup, Home Manager option search | Serves `nix` and `nix_versions`; returned live package and option results in one call |
+| `nix-agent` 0.15.0 | `eval_config`, `locate_option` | `eval_config("networking.hostName")` returned `reuby` for `#reuby`; needs an explicit `flake_uri` (or `NIX_AGENT_FLAKE`) because it does not search this repo's cwd; `locate_option` only covers NixOS options, not Home Manager ones |
+
+Both are accepted. `mcp-nixos` carries package/option lookup; `nix-agent`
+stays for evaluation and build diagnostics. Nothing is registered globally.
+
+Operational note: the wrappers put these binaries on OpenCode's `PATH`, but a
+running process only picks that up after a restart. If the `nixos` server
+reports `NotFound: ChildProcess.spawn (mcp-nixos)` just after a rebuild,
+restart OpenCode; the package and wrapper are already correct.
+
 ## Adding a server to a project
 
 Create `.opencode/opencode.json` in that repository:
