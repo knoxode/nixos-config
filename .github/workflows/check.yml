@@ -107,6 +107,10 @@ jobs:
   eval:
     name: Evaluate ${{ matrix.host }}
     runs-on: ubuntu-latest
+    # Bound the job even if fetching flake inputs or the evaluator itself
+    # stalls, so a hung required check fails visibly instead of blocking every
+    # PR indefinitely (#162).
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -118,17 +122,11 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
-      # Restore the store instead of re-fetching the same flake inputs on
-      # all three runners. Keyed on flake.lock, so a lock bump re-primes it.
-      # all-matches searches main/PR refs; first-match only finds caches on
-      # the current ref (which misses for a fresh lock PR).
-      - name: Restore nix store (flake inputs cached per flake.lock)
-        uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: eval-${{ matrix.host }}-v1-${{ hashFiles('flake.lock') }}
-          restore-prefixes-all-matches: eval-${{ matrix.host }}-v1-
-          # Respect the 10 GB repo-wide GHA cache cap shared across all jobs.
-          gc-max-store-size: 3G
+      # Deliberately no store-cache restore. Eval realizes nothing, so a cache
+      # only saves re-fetching flake inputs - and restoring the multi-hundred-MB
+      # eval caches used to hang in cache-nix-action's tar extraction, which
+      # blocked the required gate (#162). Fetching the inputs directly is
+      # cheaper and is bounded by the job timeout above.
 
       # Eval stops at the derivation path: proves the config still evaluates,
       # realizes nothing.

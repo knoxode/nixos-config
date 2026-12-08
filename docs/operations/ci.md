@@ -52,13 +52,20 @@ comment.
 
 ### Nix Store Caching (GitHub Actions cache)
 
-`nix-community/cache-nix-action` snapshots the runner store in eval and
-build jobs, keyed on `hashFiles('flake.lock')`. Restore uses host-specific
+`nix-community/cache-nix-action` snapshots the runner store in **build** jobs
+only, keyed on `hashFiles('flake.lock')`. Restore uses host-specific
 `restore-prefixes-all-matches` (`build-<host>-v1-`) so a fresh lock PR can
 see caches from `main` and earlier runs. The previous `build-v1-` prefix never
 matched the host-specific keys. Each build entry is capped at `3G` so three
 host caches fit inside the repo-wide 10 GB limit; anything beyond the cap is
 covered by cachix.
+
+Eval jobs do not restore a store cache. Evaluation realizes nothing, so a
+cache only saves re-fetching flake inputs; restoring the large eval entries
+hung in `cache-nix-action`'s tar extraction and blocked the required gate
+indefinitely (#162). The eval job instead fetches inputs directly and has a
+15-minute `timeout-minutes` backstop, so a stall fails visibly instead of
+holding every PR.
 
 GHA store caches are best-effort (the 10 GB repo cap evicts old entries).
 The cachix and upstream binary caches are the authoritative closure cache;
