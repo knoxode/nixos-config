@@ -1,8 +1,15 @@
 {
   config,
+  lib,
   pkgs,
   ...
-}: {
+}: let
+  wifiPowersave = pkgs.writeShellApplication {
+    name = "wifi-powersave";
+    runtimeInputs = [pkgs.iw];
+    text = builtins.readFile ./wifi-powersave.sh;
+  };
+in {
   imports = [
     ./networkProfiles/eduroam.nix
   ];
@@ -15,8 +22,14 @@
   networking = {
     networkmanager = {
       enable = true;
-      # Per-host: battery (roaming laptops) vs latency (desktop).
-      wifi.powersave = config.alexos.host.wifiPowersave;
+      # The NixOS `wifi.powersave` bool maps true to 3 (disable) and false to
+      # 2 (enable), which is inverted. Set the NM value directly: 1 = ignore
+      # so the AC/battery dispatcher owns it; 3 = disable everywhere.
+      connectionConfig."wifi.powersave" = lib.mkForce (
+        if config.alexos.host.wifiPowersave
+        then 1
+        else 3
+      );
     };
     # No WWAN modem on any fleet host; NM's default enable only ships the
     # ModemManager stack and an inactive service.
@@ -30,6 +43,40 @@
       # is outbound-only; return traffic lands on 1235.
       allowedTCPPorts = [22];
       allowedUDPPorts = [1235];
+    };
+  };
+
+  # NetworkManager re-applies wifi.powersave on every association, so a
+  # dispatcher re-runs the policy after `up`; udev re-runs it when the AC
+  # adapter changes. Desktops have no Mains supply and stay on AC.
+  systemd.services.wifi-powersave = lib.mkIf config.alexos.host.wifiPowersave {
+    description = "Apply Wi-Fi powersave from AC/battery state";
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = lib.getExe wifiPowersave;
+    };
+  };
+
+  services.udev.extraRules = lib.mkIf config.alexos.host.wifiPowersave ''
+    SUBSYSTEM=="power_supply", ATTR{online}=="0", TAG+="systemd", ENV{SYSTEMD_WANTS}="wifi-powersave.service"
+    SUBSYSTEM=="power_supply", ATTR{online}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}="wifi-powersave.service"
+  '';
+
+  environment.etc = lib.mkIf config.alexos.host.wifiPowersave {
+    "NetworkManager/dispatcher.d/30-wifi-powersave" = {
+      source = pkgs.writeShellApplication {
+        name = "wifi-powersave-dispatcher";
+        runtimeInputs = [config.systemd.package];
+        text = ''
+          case "$2" in
+            up|reapply|connectivity-change)
+              systemctl start --no-block wifi-powersave.service
+              ;;
+          esac
+        '';
+      };
+      mode = "0555";
     };
   };
 

@@ -63,7 +63,7 @@
     wifiPowersave = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Let NetworkManager enable Wi-Fi powersave (battery over latency).";
+      description = "Allow Wi-Fi powersave on battery; AC power disables it. False keeps it off everywhere.";
     };
 
     printing = lib.mkOption {
