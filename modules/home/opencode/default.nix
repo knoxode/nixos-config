@@ -97,6 +97,10 @@ in {
       #
       # Keep the toolset list narrow: the server otherwise registers enough
       # tools to crowd the context window. Add toolsets as needed.
+      #
+      # The `projects` toolset needs the `project` scope on the gh OAuth token
+      # (`gh auth refresh -s project`); without it project tools fail with
+      # "requires one of ['read:project']".
       mcp.servers.github = {
         type = "local";
         enabled = true;
