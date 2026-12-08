@@ -7,8 +7,12 @@
 # Desktops have no Mains supply; treat them as always on AC (powersave off).
 set -euo pipefail
 
+# The sysfs roots are overridable so the self-test can use a fake tree.
+power_supply_dir=${WIFI_POWERSAVE_POWER_SUPPLY_DIR:-/sys/class/power_supply}
+net_dir=${WIFI_POWERSAVE_NET_DIR:-/sys/class/net}
+
 ac_online=1
-for supply in /sys/class/power_supply/*; do
+for supply in "$power_supply_dir"/*; do
   [ -r "$supply/type" ] || continue
   [ "$(<"$supply/type")" = "Mains" ] || continue
   [ -r "$supply/online" ] || continue
@@ -22,7 +26,7 @@ else
   target=on
 fi
 
-for iface in /sys/class/net/*; do
+for iface in "$net_dir"/*; do
   [ -d "$iface/wireless" ] || continue
   # The interface can be down or disappearing; the next event re-applies it.
   iw dev "${iface##*/}" set power_save "$target" 2>/dev/null || true
